@@ -1,0 +1,44 @@
+name: Publish release assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download files
+        run: |
+          set -e
+          fetch() {
+            page="$1"; out="$2"
+            for i in 1 2 3 4 5 6; do
+              url=$(curl -sSL -A "Mozilla/5.0" "https://tmpfiles.org/$page" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -1)
+              echo "url=$url"
+              if [ -n "$url" ]; then
+                curl -sSL --retry 3 -o "$out" "$url" || true
+                if [ -s "$out" ]; then return 0; fi
+              fi
+              sleep 10
+            done
+            return 1
+          }
+          fetch w7e6ANtr1aDC/35-game-project.zip 35-game-project.zip
+          fetch wMeuAOtG14mj/35-debug.apk 35-debug.apk
+          echo "07dffcd9b7317b0c9bd875197f5538e3bd29b7d3f4e6ae08b3b505629da9b896  35-game-project.zip" | sha256sum -c -
+          echo "cd0bc481845508ac4ad4898f36f1eb72cec78b12ec5b1c2ecf854bc950385618  35-debug.apk" | sha256sum -c -
+          ls -la
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          gh release view v1.0 >/dev/null 2>&1 || gh release create v1.0 --title "35 - o'yin (v1.0)" --notes "Loyiha arxivi (35-game-project.zip) va Android APK (35-debug.apk)."
+          gh release upload v1.0 35-game-project.zip 35-debug.apk --clobber
