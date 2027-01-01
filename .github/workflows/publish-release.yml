@@ -19,7 +19,7 @@ jobs:
           fetch() {
             page="$1"; out="$2"
             for i in 1 2 3 4 5 6; do
-              url=$(curl -sSL -A "Mozilla/5.0" "https://tmpfiles.org/$page" | grep -oE 'https://tmpfiles.org/dl/[^"']+' | head -1)
+              url=$(curl -sSL -A "Mozilla/5.0" "https://tmpfiles.org/$page" | grep -oE 'https://tmpfiles\.org/dl/[^"']+' | head -1)
               echo "url=$url"
               if [ -n "$url" ]; then
                 curl -sSL --retry 3 -o "$out" "$url" || true
