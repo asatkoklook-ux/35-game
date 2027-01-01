@@ -1,4 +1,4 @@
-name: Publish release assets
+name: Publish release asset
 
 on:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           fetch() {
             page="$1"; out="$2"
             for i in 1 2 3 4 5 6; do
-              url=$(curl -sSL -A "Mozilla/5.0" "https://tmpfiles.org/$page" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -1)
+              url=$(curl -sSL -A "Mozilla/5.0" "https://tmpfiles.org/$page" | grep -oE 'https://tmpfiles.org/dl/[^"']+' | head -1)
               echo "url=$url"
               if [ -n "$url" ]; then
                 curl -sSL --retry 3 -o "$out" "$url" || true
@@ -29,10 +29,8 @@ jobs:
             done
             return 1
           }
-          fetch w7e6ANtr1aDC/35-game-project.zip 35-game-project.zip
-          fetch wMeuAOtG14mj/35-debug.apk 35-debug.apk
-          echo "07dffcd9b7317b0c9bd875197f5538e3bd29b7d3f4e6ae08b3b505629da9b896  35-game-project.zip" | sha256sum -c -
-          echo "cd0bc481845508ac4ad4898f36f1eb72cec78b12ec5b1c2ecf854bc950385618  35-debug.apk" | sha256sum -c -
+          fetch wCeSew19WoeE/35-debug.apk 35-debug.apk
+          echo "d1ae2aeed042f1086f0618b6c3adb3df8396d4f6e495ea944aec64e5aebd255a  35-debug.apk" | sha256sum -c -
           ls -la
       - name: Publish release
         env:
@@ -40,5 +38,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -e
-          gh release view v1.0 >/dev/null 2>&1 || gh release create v1.0 --title "35 - o'yin (v1.0)" --notes "Loyiha arxivi (35-game-project.zip) va Android APK (35-debug.apk)."
-          gh release upload v1.0 35-game-project.zip 35-debug.apk --clobber
+          gh release view v1.1 >/dev/null 2>&1 || gh release create v1.1 --title "35 - o'yin (v1.1)" --notes "v1.70, FPS 28, skrimerlar, ovoz."
+          gh release upload v1.1 35-debug.apk --clobber
