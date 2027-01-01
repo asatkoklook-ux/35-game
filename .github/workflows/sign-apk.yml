@@ -1,0 +1,40 @@
+name: Sign APK and publish
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sign-apk.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download unsigned APK
+        run: |
+          set -e
+          curl -sSL -o unsigned.apk https://github.com/asatkoklook-ux/35-game/releases/download/v1.1/35-debug.apk
+          echo "d1ae2aeed042f1086f0618b6c3adb3df8396d4f6e495ea944aec64e5aebd255a  unsigned.apk" | sha256sum -c -
+          ls -l unsigned.apk
+      - name: Sign
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          keytool -genkeypair -keystore yodgorov.keystore -storepass yodgorov35 -keypass yodgorov35 -alias yodgorov -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=YODGOROV GAMES, O=YODGOROV, C=UZ"
+          "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
+          "$BT/apksigner" sign --ks yodgorov.keystore --ks-pass pass:yodgorov35 --ks-key-alias yodgorov --key-pass pass:yodgorov35 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out 35-debug.apk aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs 35-debug.apk
+          ls -l 35-debug.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          gh release view v1.2 >/dev/null 2>&1 || gh release create v1.2 --title "35 - o'yin (v1.2)" --notes "v1.70, FPS 28, skrimerlar, ovoz, imzo tuzatildi."
+          gh release upload v1.2 35-debug.apk --clobber
+          gh release edit v1.2 --notes "v1.70 - FPS 28, skrimerlar, ovoz. Yashil neon to'rtburchak tuzatildi. APK imzolangan (v2/v3). Web: https://asatkoklook-ux.github.io/35-web/"
